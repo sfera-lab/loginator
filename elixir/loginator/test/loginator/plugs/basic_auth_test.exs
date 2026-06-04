@@ -7,37 +7,15 @@ defmodule Loginator.Plugs.BasicAuthTest do
 
   alias Loginator.Plugs.BasicAuth
 
-  defp call(opts, credentials \\ nil) do
-    conn = conn(:get, "/")
-
-    conn =
-      if credentials do
-        {user, pass} = credentials
-        put_req_header(conn, "authorization", encode_basic_auth(user, pass))
-      else
-        conn
-      end
-
-    BasicAuth.call(conn, BasicAuth.init(opts))
+  defp call(opts, {user, pass}) do
+    conn(:get, "/")
+    |> put_req_header("authorization", encode_basic_auth(user, pass))
+    |> BasicAuth.call(BasicAuth.init(opts))
   end
 
-  describe "inline credentials" do
-    test "allows request with correct credentials" do
-      conn = call([username: "admin", password: "secret"], {"admin", "secret"})
-      refute conn.halted
-    end
-
-    test "halts request with wrong password" do
-      conn = call([username: "admin", password: "secret"], {"admin", "wrong"})
-      assert conn.halted
-      assert conn.status == 401
-    end
-
-    test "halts request with no credentials" do
-      conn = call(username: "admin", password: "secret")
-      assert conn.halted
-      assert conn.status == 401
-    end
+  defp call(opts) do
+    conn(:get, "/")
+    |> BasicAuth.call(BasicAuth.init(opts))
   end
 
   describe "app config credentials" do
@@ -53,6 +31,12 @@ defmodule Loginator.Plugs.BasicAuthTest do
 
     test "halts request with wrong credentials" do
       conn = call([app: :loginator, key: __MODULE__], {"cfg_user", "wrong"})
+      assert conn.halted
+      assert conn.status == 401
+    end
+
+    test "halts request with no credentials" do
+      conn = call(app: :loginator, key: __MODULE__)
       assert conn.halted
       assert conn.status == 401
     end

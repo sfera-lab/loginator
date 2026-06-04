@@ -1,31 +1,22 @@
 defmodule Loginator.Plugs.BasicAuth do
   @moduledoc """
-  A Plug for HTTP Basic Authentication.
+  A Plug for HTTP Basic Authentication backed by runtime application config.
 
-  Credentials can be provided inline or read from application config at runtime.
+  Credentials are read on every request via `Application.get_env/3`, so they
+  can be changed without redeploying the application.
+
+  For inline credentials, use `Plug.BasicAuth` directly.
 
   ## Options
-
-  With inline credentials:
-
-    * `:username` - the expected username (string)
-    * `:password` - the expected password (string)
-
-  With runtime application config:
 
     * `:app` - the OTP application to read config from (atom)
     * `:key` - the config key within the application (atom)
 
-  When `:app` and `:key` are used, credentials are fetched on every request via
-  `Application.get_env/3`, so runtime config changes take effect immediately.
-
-  ## Examples
-
-      plug Loginator.Plugs.BasicAuth, username: "admin", password: "secret"
+  ## Example
 
       plug Loginator.Plugs.BasicAuth, app: :my_app, key: MyApp.AdminPanel
 
-  For the second form, add to your config:
+  And in your config:
 
       config :my_app, MyApp.AdminPanel,
         username: "admin",
@@ -44,9 +35,5 @@ defmodule Loginator.Plugs.BasicAuth do
     username = Keyword.get(conf, :username)
     password = Keyword.get(conf, :password)
     Plug.BasicAuth.basic_auth(conn, username: username, password: password)
-  end
-
-  def call(conn, opts) do
-    Plug.BasicAuth.basic_auth(conn, opts)
   end
 end
